@@ -1,53 +1,43 @@
-<p align="center"><img src="public/brand/prism-mark.svg" width="48" height="48" alt="Prism faceted triangle" /></p>
-
+<p align="center"><img src="public/brand/prism-mark.svg" width="48" height="48" alt="" /></p>
 <h1 align="center">Prism</h1>
 
-<p align="center">A local visual regression inspector. Capture two pages in Chromium, measure the pixel difference, and review the result against an explicit reference.</p>
+<p align="center">Compare two pages or PNGs, locate the pixels that changed and decide whether to accept a new baseline.</p>
 
 <p align="center">
-  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-149ECA?style=plastic&logo=react&logoColor=white" alt="React" /></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=plastic&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js%2024-339933?style=plastic&logo=nodedotjs&logoColor=white" alt="Node.js 24" /></a>
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp; <a href="docs/motion-demo.webm">Walkthrough</a> &nbsp; · &nbsp; <a href="#how-a-result-is-calculated">How Prism measures change</a> &nbsp; · &nbsp; <a href="#review-workspace">Review tools</a>
 </p>
 
 <p align="center">
-  <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-2EAD33?style=plastic&logoColor=white" alt="Playwright" /></a>
-  <a href="https://github.com/mapbox/pixelmatch"><img src="https://img.shields.io/badge/Pixelmatch-E8593D?style=plastic&logoColor=white" alt="Pixelmatch" /></a>
-  <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-000000?style=plastic&logo=express&logoColor=white" alt="Express" /></a>
+  <a href="docs/preview.png"><img src="docs/preview.png" width="960" alt="Altura homepage before and after a color change in the desktop swipe viewer, with the measured pixel difference on mobile" /></a>
 </p>
 
-
-<p align="center">
-  <a href="docs/screenshot.png"><img src="docs/screenshot.png" alt="Swipe between cool and warm captures of the Altura homepage in Prism" width="960" /></a>
-</p>
+**322,414 pixels changed** in this 1280 × 800 sample. Drag the divider in [Swipe](docs/screenshot.png) to compare the two color treatments. Switch to [Difference](docs/difference-view.png) to spot smaller edits to the navigation and button shapes.
 
 <details>
-<summary>View the difference inspector and mobile workspace</summary>
+<summary>Compare the two captures side by side, inspect the difference map and see the mobile viewer</summary>
 
 <p align="center">
-  <a href="docs/difference-view.png"><img src="docs/difference-view.png" alt="Prism measured pixel difference view" width="960" /></a>
+  <a href="docs/side-by-side.png"><img src="docs/side-by-side.png" width="960" alt="Baseline and candidate at the same scale with the measured change histogram" /></a>
 </p>
 
 <p align="center">
-  <a href="docs/mobile.png"><img src="docs/mobile.png" alt="Prism comparison workspace on mobile" width="390" /></a>
+  <a href="docs/difference-view.png"><img src="docs/difference-view.png" width="960" alt="Changed pixels highlighted across the Altura homepage" /></a>
+</p>
+
+<p align="center">
+  <a href="docs/mobile.png"><img src="docs/mobile.png" width="390" alt="Swipe controls and inspector on mobile" /></a>
 </p>
 
 </details>
 
-## Why I built it
+## Try the sample
 
-A page can render successfully and still ship a broken layout. A settings form shifts, a button changes shape, or table rows move after a CSS update. Functional tests often pass while those changes go unnoticed.
-
-Prism captures a baseline and a candidate in the same browser environment, measures the changed pixels and lets you inspect the result before accepting a new reference.
-
-On first launch, drag the divider across a real pair of captures of **Altura**, a fictional alpine travel site. The candidate removes a cool image treatment and changes the headline, call to action and navigation controls. The bundled report works immediately. Opening it leaves your history and baselines untouched.
+Prism opens with two Chromium captures of **Altura**, a fictional alpine travel site. You can explore the bundled report without adding anything to your history or saved baselines.
 
 - Select a bar in the change chart to position the divider over that part of the page.
 - Switch to **Difference** for the measured pixel map, or **Overlay** to fade between captures.
 - Use **Tolerance preview** to see what would pass at a different threshold. The recorded result stays fixed.
 - Choose **Run comparison** to capture Altura again on your machine, or **New comparison** to compare your own URLs or PNGs.
-
-[Watch the local comparison walkthrough](docs/motion-demo.webm)
 
 ## Run locally
 
@@ -121,6 +111,18 @@ The decision uses the unrounded percentage. The UI displays three decimal places
 For repeatability, Prism fixes locale (`en-US`), time zone (`UTC`), light color scheme, device scale, and reduced-motion preference. It waits for page DOM readiness, fonts, and images, disables CSS animations/transitions, hides the text caret, and waits an additional 500 ms before capture. It captures only the selected viewport.
 
 ## Verify it
+
+<p align="center">
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-149ECA?style=plastic&logo=react&logoColor=white" alt="React" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=plastic&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js%2024-339933?style=plastic&logo=nodedotjs&logoColor=white" alt="Node.js 24" /></a>
+</p>
+
+<p align="center">
+  <a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-2EAD33?style=plastic&logoColor=white" alt="Playwright" /></a>
+  <a href="https://github.com/mapbox/pixelmatch"><img src="https://img.shields.io/badge/Pixelmatch-E8593D?style=plastic&logoColor=white" alt="Pixelmatch" /></a>
+  <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-000000?style=plastic&logo=express&logoColor=white" alt="Express" /></a>
+</p>
 
 ```bash
 npm run test
