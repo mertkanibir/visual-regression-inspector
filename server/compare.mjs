@@ -35,6 +35,7 @@ export function comparePngs(baselineBuffer, candidateBuffer, allowedPercent = 0.
       `Image sizes differ: baseline ${baseline.width}×${baseline.height}, candidate ${candidate.width}×${candidate.height}. Use matching dimensions.`,
     );
   const diff = new PNG({ width: baseline.width, height: baseline.height });
+  const diffColor = [243, 74, 100];
   const changedPixels = pixelmatch(
     baseline.data,
     candidate.data,
@@ -45,14 +46,28 @@ export function comparePngs(baselineBuffer, candidateBuffer, allowedPercent = 0.
       threshold: 0.1,
       includeAA: false,
       alpha: 0.18,
-      diffColor: [243, 74, 100],
+      diffColor,
       aaColor: [247, 204, 88],
     },
   );
+  // Each histogram bin covers a vertical slice of the original image.
+  // The remaining pixels in this output are gray or the yellow AA marker.
+  const columns = Array(Math.min(48, diff.width)).fill(0);
+  for (let index = 0; index < diff.data.length; index += 4) {
+    if (
+      diff.data[index] === diffColor[0] &&
+      diff.data[index + 1] === diffColor[1] &&
+      diff.data[index + 2] === diffColor[2]
+    ) {
+      const x = (index / 4) % diff.width;
+      columns[Math.floor((x * columns.length) / diff.width)]++;
+    }
+  }
   const totalPixels = baseline.width * baseline.height;
   const changedPercent = (changedPixels / totalPixels) * 100;
   return {
     diff: PNG.sync.write(diff),
+    columns,
     changedPixels,
     totalPixels,
     changedPercent,

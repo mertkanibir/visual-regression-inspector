@@ -1,316 +1,309 @@
 import { useState } from "react";
 import {
-  Columns2,
-  Blend,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Clock3,
+  Download,
+  FlaskConical,
+  Globe2,
+  Image,
+  Monitor,
+  Play,
   Scan,
   SlidersHorizontal,
-  Download,
-  Check,
-  ArrowUpRight,
-  ShieldCheck,
+  Smartphone,
+  RotateCcw,
 } from "lucide-react";
-import { artifact, type Job } from "./types";
+import { type Job } from "./types";
+import { imageSource, sample } from "./sample";
+import ImageWorkbench from "./ImageWorkbench";
+
 interface Props {
   job: Job;
-  onAccept: () => void;
-  accepting: boolean;
+  onReview: () => void;
+  onEdit: () => void;
+  pending: boolean;
 }
-type View = "split" | "diff" | "overlay" | "swipe";
-export default function ComparisonViewer({ job, onAccept, accepting }: Props) {
-  const [view, setView] = useState<View>("split");
-  const [blend, setBlend] = useState(50);
-  const [zoom, setZoom] = useState("fit");
+
+export default function ComparisonViewer({ job, onReview, onEdit, pending }: Props) {
+  const demo = job.id === sample.id;
+  const upload = job.mode === "upload";
   const result = job.result!;
-  const options = [
-    { id: "split", label: "Side by side", icon: Columns2 },
-    { id: "diff", label: "Difference", icon: Scan },
-    { id: "overlay", label: "Overlay", icon: Blend },
-    { id: "swipe", label: "Swipe", icon: SlidersHorizontal },
+  const { width, height, columns, passed } = result;
+  const [column, setColumn] = useState<number | null>(null);
+  const [jump, setJump] = useState<{ position: number } | null>(null);
+  const [tolerance, setTolerance] = useState(job.allowedPercent);
+  const preview = tolerance !== job.allowedPercent;
+  const wouldPass = result.changedPercent <= tolerance;
+
+  const images = [
+    {
+      kind: "baseline",
+      title: "Baseline",
+      label: "A",
+      url: job.baselineId ? `Saved · ${job.baselineId.slice(0, 8)}` : job.baselineUrl,
+    },
+    { kind: "candidate", title: "Candidate", label: "B", url: job.candidateUrl },
   ] as const;
-  const baselineImage = artifact(job.id, "baseline");
-  const candidateImage = artifact(job.id, "candidate");
+
   return (
-    <section
-      className="review-panel"
-      aria-label="Visual comparison report"
-      data-job-id={job.id}
-    >
+    <section className="review-panel" aria-label="Visual comparison report" data-job-id={job.id}>
       <div className="review-heading">
-        <div>
-          <span className="report-label">COMPARISON REPORT</span>
-          <h2>{job.name}</h2>
+        <div className="run-info">
+          <div className="run-title">
+            <h1 title={job.name}>{job.name}</h1>
+            {demo && (
+              <span
+                className="demo-tag"
+                title="Bundled report. Run a comparison to save a local copy."
+              >
+                <FlaskConical size={13} /> Demo
+              </span>
+            )}
+            <span
+              className={`status-pill ${passed ? "pass" : "changed"}`}
+              title={`${result.changedPercent}% ${passed ? "≤" : ">"} ${job.allowedPercent}% allowed`}
+            >
+              {passed ? <CheckCircle2 size={14} /> : <Scan size={14} />}
+              {passed ? "Within tolerance" : "Changes detected"}
+            </span>
+          </div>
           <p>
-            {job.viewport.width} × {job.viewport.height} ·{" "}
-            {job.mode === "upload" ? "Uploaded PNGs" : "Chromium"} ·{" "}
-            {job.id.slice(0, 8)} ·{" "}
-            {new Date(job.createdAt).toLocaleString(undefined, {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
+            {width < height ? <Smartphone size={15} /> : <Monitor size={15} />} {width} × {height}
+            <span className="origin">
+              <i />
+              {upload ? <Image size={14} /> : <Globe2 size={14} />}{" "}
+              {upload ? "Uploaded PNGs" : "Chromium"}
+            </span>
+            <span className="duration">
+              <i />
+              <Clock3 size={14} /> {((job.durationMs ?? 0) / 1000).toFixed(2)} s
+            </span>
+            {!demo && (
+              <span className="timestamp">
+                <i />{" "}
+                {new Date(job.createdAt).toLocaleString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}{" "}
+                <i /> <code>{job.id.slice(0, 8)}</code>
+              </span>
+            )}
           </p>
         </div>
-        <div className="verdict">
-          <span className={`status-pill ${result.passed ? "pass" : "changed"}`}>
-            {result.passed ? <ShieldCheck size={14} /> : <Scan size={14} />}
-            {result.passed ? "Within tolerance" : "Changes detected"}
-          </span>
-          <span className="verdict-rule">
-            {result.passed ? "PASS" : "REVIEW"} / CHANGE {result.passed ? "≤" : ">"}{" "}
-            {job.allowedPercent}%
-          </span>
-        </div>
-      </div>
-      <dl className="report-metrics">
-        <div>
-          <dt>Changed area</dt>
-          <dd
-            className={result.passed ? "green-text" : "red-text"}
-            title={`Unrounded change: ${result.changedPercent}%`}
-          >
-            {result.changedPercent.toFixed(3)}
-            <small>%</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Changed pixels / total</dt>
-          <dd>
-            {result.changedPixels.toLocaleString()}
-            <small> / {result.totalPixels.toLocaleString()}</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Allowed change</dt>
-          <dd>
-            {job.allowedPercent}
-            <small>%</small>
-          </dd>
-        </div>
-        <div>
-          <dt>
-            {job.mode === "upload" ? "Compare time" : "Capture + compare"}
-          </dt>
-          <dd>
-            {((job.durationMs || 0) / 1000).toFixed(1)}
-            <small>s</small>
-          </dd>
-        </div>
-      </dl>
-      <div className="report-sources" aria-label="Comparison inputs">
-        <div>
-          <span className="source-key">A / BASELINE</span>
-          <span title={job.baselineUrl || job.baselineId}>
-            {job.mode === "upload"
-              ? "Uploaded PNG"
-              : job.baselineId
-                ? `Saved reference · ${job.baselineId.slice(0, 8)}`
-                : job.baselineUrl}
-          </span>
-        </div>
-        <div>
-          <span className="source-key">B / CANDIDATE</span>
-          <span title={job.candidateUrl}>
-            {job.mode === "upload" ? "Uploaded PNG" : job.candidateUrl}
-          </span>
-        </div>
-      </div>
-      <div className="viewer-toolbar">
-        <div
-          className="view-tabs"
-          role="tablist"
-          aria-label="Image view"
-          onKeyDown={(event) => {
-            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-            if (!keys.includes(event.key)) return;
-            event.preventDefault();
-            const current = options.findIndex((item) => item.id === view);
-            const next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? options.length - 1
-                  : (current +
-                      (event.key === "ArrowRight" ? 1 : -1) +
-                      options.length) %
-                    options.length;
-            setView(options[next].id);
-            document.getElementById(`view-${options[next].id}`)?.focus();
-          }}
-        >
-          {options.map((option) => (
-            <button
-              key={option.id}
-              role="tab"
-              tabIndex={view === option.id ? 0 : -1}
-              id={`view-${option.id}`}
-              aria-controls="image-view"
-              aria-selected={view === option.id}
-              className={view === option.id ? "selected" : ""}
-              onClick={() => setView(option.id)}
-            >
-              <option.icon size={15} />
-              <span>{option.label}</span>
-            </button>
-          ))}
-        </div>
-        <label className="zoom-label">
-          Zoom
-          <select
-            aria-label="Image zoom"
-            value={zoom}
-            onChange={(event) => setZoom(event.target.value)}
-          >
-            <option value="fit">Fit</option>
-            <option value="100">100%</option>
-          </select>
-        </label>
-      </div>
-      <div
-        key={view}
-        className={`image-workbench ${view} ${zoom === "100" ? "actual-size" : ""}`}
-        id="image-view"
-        role="tabpanel"
-        aria-labelledby={`view-${view}`}
-        aria-label={`${options.find((item) => item.id === view)?.label} images`}
-      >
-        {view === "split" ? (
-          <div className="split-images">
-            <figure>
-              <figcaption>
-                <i className="source-dot baseline-dot" /> BASELINE{" "}
-                <span>Reference</span>
-              </figcaption>
-              <img
-                src={baselineImage}
-                alt={
-                  job.mode === "upload"
-                    ? "Baseline uploaded PNG"
-                    : "Baseline browser screenshot"
-                }
-                style={zoom === "100" ? { width: result.width } : undefined}
-              />
-            </figure>
-            <figure>
-              <figcaption>
-                <i className="source-dot candidate-dot" /> CANDIDATE{" "}
-                <span>Current</span>
-              </figcaption>
-              <img
-                src={candidateImage}
-                alt={
-                  job.mode === "upload"
-                    ? "Candidate uploaded PNG"
-                    : "Candidate browser screenshot"
-                }
-                style={zoom === "100" ? { width: result.width } : undefined}
-              />
-            </figure>
-          </div>
-        ) : view === "diff" ? (
-          <figure className="single-image">
-            <figcaption>
-              <span>
-                <i className="source-dot difference-dot" /> PIXEL DIFFERENCE
-              </span>
-              <span>Pink pixels changed · yellow edges ignored</span>
-            </figcaption>
-            <img
-              src={artifact(job.id, "diff")}
-              alt="Difference map: changed pixels in pink, ignored antialiasing edges in yellow"
-              style={zoom === "100" ? { width: result.width } : undefined}
-            />
-          </figure>
-        ) : (
-          <div className="blend-wrapper">
-            <div className="blend-labels">
-              <span>BASELINE</span>
-              <span>CANDIDATE</span>
-            </div>
-            <div
-              className="blend-images"
-              style={zoom === "100" ? { width: result.width } : undefined}
-            >
-              <img
-                className="blend-base"
-                src={baselineImage}
-                alt="Baseline image behind candidate"
-              />
-              <img
-                className="blend-top"
-                src={candidateImage}
-                alt="Candidate image overlay"
-                style={
-                  view === "overlay"
-                    ? { opacity: blend / 100 }
-                    : { clipPath: `inset(0 0 0 ${blend}%)` }
-                }
-              />
-              {view === "swipe" ? (
-                <div className="swipe-line" style={{ left: `${blend}%` }}>
-                  <span>↔</span>
-                </div>
-              ) : null}
-            </div>
-            <label className="blend-control">
-              {view === "overlay" ? "Candidate opacity" : "Comparison divider"}
-              <input
-                aria-label={
-                  view === "overlay"
-                    ? "Candidate opacity"
-                    : "Comparison divider"
-                }
-                type="range"
-                min={0}
-                max={100}
-                value={blend}
-                onChange={(event) => setBlend(Number(event.target.value))}
-              />
-              <span>{blend}%</span>
-            </label>
-          </div>
-        )}
-      </div>
-      <div className="review-footer">
-        <p>
-          <span className="legend-dot" />{" "}
-          {result.passed
-            ? "Change is within your configured tolerance."
-            : "Review highlighted changes before accepting a new baseline."}
-        </p>
-        <div className="artifact-actions">
+        <div className="review-actions">
           <a
-            href={artifact(job.id, "diff")}
+            className="secondary-button"
+            href={imageSource(job, "diff")}
             download={`${job.name.replace(/[^a-z0-9]/gi, "-")}-diff.png`}
+            aria-label="Download diff PNG"
+            title="Download the pixel difference as a PNG"
           >
-            <Download size={15} /> Diff PNG
-          </a>
-          <a
-            href={candidateImage}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={
-              job.mode === "upload"
-                ? "Open candidate PNG"
-                : "Open candidate screenshot"
-            }
-          >
-            <ArrowUpRight size={16} />
+            <Download size={16} />
+            <span>Download diff</span>
           </a>
           <button
-            className="accept-button"
-            disabled={accepting || Boolean(job.acceptedBaselineId)}
-            onClick={onAccept}
+            className="review-button"
+            disabled={pending || Boolean(job.acceptedBaselineId)}
+            onClick={onReview}
           >
-            <Check size={15} />
-            {job.acceptedBaselineId
-              ? "Baseline accepted"
-              : accepting
-                ? "Saving…"
-                : "Accept candidate"}
+            {demo ? <Play size={15} /> : <Check size={16} />}
+            {demo
+              ? pending
+                ? "Starting…"
+                : "Run comparison"
+              : job.acceptedBaselineId
+                ? "Baseline accepted"
+                : pending
+                  ? "Saving…"
+                  : "Accept candidate"}
           </button>
         </div>
       </div>
+      <div className="review-grid">
+        <ImageWorkbench job={job} column={column} jump={jump} />
+        <aside className="inspector" aria-label="Comparison details">
+          <div className="inspector-heading">
+            <h2>Inspector</h2>
+            <button
+              className="text-button"
+              onClick={onEdit}
+              title="Use these settings for a new comparison"
+            >
+              <SlidersHorizontal size={15} /> Settings
+            </button>
+          </div>
+          <div className="inspector-summary">
+            <h3>Pixel change</h3>
+            <strong className="percentage" title={`${result.changedPercent}%`}>
+              {result.changedPercent.toFixed(3)}
+              <span>%</span>
+            </strong>
+            {columns && columns.length > 1 && (
+              <ChangeChart
+                values={columns}
+                width={width}
+                column={column}
+                onInspect={setColumn}
+                onJump={(position) => setJump({ position })}
+              />
+            )}
+            <dl>
+              <div>
+                <dt>Changed pixels</dt>
+                <dd>{result.changedPixels.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Total pixels</dt>
+                <dd>{result.totalPixels.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Allowed change</dt>
+                <dd>≤ {job.allowedPercent}%</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="inspector-sources">
+            <h2>Source images</h2>
+            {images.map(({ kind, title, label, url }) => {
+              const caption = upload ? "Uploaded PNG" : demo ? new URL(url!).pathname : url;
+              return (
+                <a
+                  className="source-row"
+                  key={kind}
+                  href={imageSource(job, kind)}
+                  title={url ?? "Uploaded PNG"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <img src={imageSource(job, kind)} alt="" />
+                  <span>
+                    <strong>
+                      <b className={`source-key ${kind}`}>{label}</b>
+                      {title}
+                    </strong>
+                    <small>{caption}</small>
+                    <span className="sr-only">
+                      Open {kind} {upload ? "PNG" : "screenshot"} in a new tab
+                    </span>
+                  </span>
+                  <ArrowUpRight size={16} />
+                </a>
+              );
+            })}
+          </div>
+          <div className="tolerance-preview">
+            <div className="preview-heading">
+              <h2>Tolerance preview</h2>
+              <button
+                className="icon-button"
+                onClick={() => setTolerance(job.allowedPercent)}
+                disabled={!preview}
+                title="Reset tolerance preview"
+                aria-label="Reset tolerance preview"
+              >
+                <RotateCcw size={15} />
+              </button>
+            </div>
+            <label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={0.01}
+                aria-label="Preview allowed change"
+                value={tolerance}
+                aria-valuetext={`${tolerance}%`}
+                onChange={(event) => setTolerance(Number(event.target.value))}
+                style={{
+                  background: `linear-gradient(to right, var(--accent) ${tolerance}%, var(--line) ${tolerance}%)`,
+                }}
+              />
+              <output>{tolerance}%</output>
+            </label>
+            <p role="status" className={preview ? (wouldPass ? "positive" : "negative") : ""}>
+              {preview
+                ? (wouldPass ? "Would pass" : "Would fail") + " at this tolerance."
+                : "Test a threshold without changing the run."}
+            </p>
+          </div>
+        </aside>
+      </div>
     </section>
+  );
+}
+
+function ChangeChart({
+  values,
+  width,
+  column,
+  onInspect,
+  onJump,
+}: {
+  values: number[];
+  width: number;
+  column: number | null;
+  onInspect: (column: number | null) => void;
+  onJump: (position: number) => void;
+}) {
+  const max = Math.max(1, ...values);
+  const [cursor, setCursor] = useState(values.indexOf(Math.max(...values)));
+  const active = column ?? cursor;
+  const start = Math.ceil((active * width) / values.length);
+  const end = Math.ceil(((active + 1) * width) / values.length) - 1;
+  const detail = `x ${start}–${end} · ${values[active].toLocaleString()} px`;
+  return (
+    <div className="change-chart">
+      <div className="chart-bars" onPointerLeave={() => onInspect(null)}>
+        {values.map((count, index) => (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={column === index ? "active" : count === 0 ? "empty" : ""}
+            style={{ height: `${(count * 100) / max}%` }}
+          />
+        ))}
+        <input
+          type="range"
+          min={0}
+          max={values.length - 1}
+          value={cursor}
+          aria-label="Inspect changes by horizontal position"
+          aria-valuetext={detail}
+          onFocus={() => onInspect(cursor)}
+          onBlur={() => onInspect(null)}
+          onPointerMove={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const index = Math.floor(((event.clientX - rect.left) * values.length) / rect.width);
+            onInspect(Math.max(0, Math.min(values.length - 1, index)));
+          }}
+          onChange={(event) => {
+            const index = Number(event.target.value);
+            setCursor(index);
+            onInspect(index);
+          }}
+          onClick={(event) => {
+            const index = Number(event.currentTarget.value);
+            onJump(((index + 0.5) * 100) / values.length);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onJump(((cursor + 0.5) * 100) / values.length);
+            }
+          }}
+        />
+      </div>
+      <p>
+        {column === null
+          ? values.some(Boolean)
+            ? "Changes across width"
+            : "No changed pixels"
+          : detail}
+      </p>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-<p align="center"><img src="public/brand/prism-mark.svg" width="48" height="48" alt="Prism registration-frame mark" /></p>
+<p align="center"><img src="public/brand/prism-mark.svg" width="48" height="48" alt="Prism faceted triangle" /></p>
 
 <h1 align="center">Prism</h1>
 
@@ -18,7 +18,7 @@
 
 
 <p align="center">
-  <a href="docs/screenshot.png"><img src="docs/screenshot.png" alt="Prism review workspace" width="960" /></a>
+  <a href="docs/screenshot.png"><img src="docs/screenshot.png" alt="Swipe between cool and warm captures of the Altura homepage in Prism" width="960" /></a>
 </p>
 
 <details>
@@ -38,7 +38,16 @@
 
 A page can render successfully and still ship a broken layout. A settings form shifts, a button changes shape, or table rows move after a CSS update. Functional tests often pass while those changes go unnoticed.
 
-Prism makes that problem easy to reproduce: point it at a baseline and candidate, capture them in the same environment, and inspect the measured difference. The included project-settings demo changes form alignment, button styling, and build-row spacing while keeping the data identical, so the complete workflow works without a separate application or external account.
+Prism captures a baseline and a candidate in the same browser environment, measures the changed pixels and lets you inspect the result before accepting a new reference.
+
+On first launch, drag the divider across a real pair of captures of **Altura**, a fictional alpine travel site. The candidate removes a cool image treatment and changes the headline, call to action and navigation controls. The bundled report works immediately. Opening it leaves your history and baselines untouched.
+
+- Select a bar in the change chart to position the divider over that part of the page.
+- Switch to **Difference** for the measured pixel map, or **Overlay** to fade between captures.
+- Use **Tolerance preview** to see what would pass at a different threshold. The recorded result stays fixed.
+- Choose **Run comparison** to capture Altura again on your machine, or **New comparison** to compare your own URLs or PNGs.
+
+[Watch the local comparison walkthrough](docs/motion-demo.webm)
 
 ## Run locally
 
@@ -50,30 +59,30 @@ npx playwright install chromium
 npm run dev
 ```
 
-Open **http://127.0.0.1:5174**. Click **Run comparison** to capture the bundled demo. The Node server runs at **http://127.0.0.1:4174**; Vite proxies `/api` and `/demo` to it.
+Open **http://127.0.0.1:5174**. Vite proxies `/api` and `/demo` to the Node server at **http://127.0.0.1:4174**. If your workspace already contains runs, choose **Run history → Open demo** to return to the sample.
 
-For a production build served by one Node process:
+To serve a production build from one Node process, run these commands.
 
 ```bash
 npm run build
 npm start
 ```
 
-Open **http://127.0.0.1:4174**. This remains a local developer tool; a production bundle does not add public-hosting security or authentication.
+Open **http://127.0.0.1:4174**. This build still runs locally and has no public-hosting authentication.
 
 On Linux, install browser system dependencies with `npx playwright install --with-deps chromium`.
 
 ## What works
 
-- **Real URL capture:** HTTP(S) pages render in isolated Chromium contexts, at a chosen desktop, mobile, or custom viewport.
-- **PNG comparison:** upload two equally sized PNGs instead of capturing URLs.
-- **Measured reports:** changed pixel count, total pixels, changed percentage, allowed-change tolerance, and observed capture/comparison duration.
-- **Four review views:** side by side, pixel difference, adjustable overlay opacity, and a swipe divider. Images can be viewed at their original size.
-- **Persistent history:** completed, failed, queued, and running comparisons survive local server restarts in a versioned JSON store. Interrupted work becomes an actionable error.
-- **Immutable baselines:** accepting a candidate saves a new reference image without rewriting the original report. Future URL captures automatically use its dimensions.
-- **Bounded jobs:** two workers, a combined limit of 20 running/queued/admitted jobs, and a 45-second capture deadline. Concurrent acceptance requests resolve to one baseline.
-- **Artifact export:** download the diff PNG or open the candidate screenshot.
-- **Responsive UI:** keyboard-operable controls, labelled inputs, live progress and error states, and a reduced-motion mode.
+- **Real URL capture** renders HTTP(S) pages in isolated Chromium contexts, at a chosen desktop, mobile, or custom viewport.
+- **PNG comparison** lets you drop two equally sized PNGs onto the form or choose them from disk.
+- **Measured reports** show the changed pixel count, total pixels, changed percentage, spatial distribution, allowed-change tolerance and observed capture or comparison duration.
+- **Four review views** include swipe, side by side, pixel difference and adjustable overlay. Expand the canvas, fit to the available space or zoom from 10% to 800%. At a fixed zoom, pan either side of a split comparison to move both images together.
+- **Searchable history** lets you filter runs by outcome or search names, URLs and IDs. Completed, failed, queued and running comparisons survive local server restarts in a versioned JSON store. Interrupted work becomes an actionable error.
+- **Immutable baselines** preserve the accepted candidate and original report. Future URL captures automatically use its dimensions.
+- **Bounded jobs** use two workers, a combined limit of 20 running/queued/admitted jobs and a 45-second capture deadline. Concurrent acceptance requests resolve to one baseline.
+- **Artifact export** lets you download the diff PNG or open either source image.
+- **Responsive layouts** include keyboard-operable controls, labelled inputs, live progress and error states, and a reduced-motion mode.
 
 ## Architecture
 
@@ -94,22 +103,22 @@ flowchart LR
   Baseline --> Files
 ```
 
-The backend is ordinary Node ESM; the frontend is TypeScript. React handles the review experience, Vite builds the frontend, and Express serves both the API and built assets. Playwright and image comparison stay on the server. The workbench and demo use locally bundled Manrope fonts; capture rendering stays within Chromium. The font is licensed under the [SIL Open Font License](public/fonts/Manrope-OFL.txt).
+The backend uses Node ESM and the frontend uses TypeScript. React handles the review experience, Vite builds the frontend, and Express serves both the API and built assets. Playwright and image comparison stay on the server. The workbench uses locally bundled [Manrope](public/fonts/Manrope-OFL.txt), and the sample uses [Instrument Serif](public/fonts/Instrument-Serif-OFL.txt) for its headline. Both fonts use the SIL Open Font License. The [sample artwork](public/fixtures/dolomites.webp) is a generated alpine landscape bundled with the fixture. No remote image or font host is needed for the demo.
 
 `server/capture.mjs` controls the browser environment. `server/compare.mjs` decodes and compares PNGs. `server/store.mjs` serializes state writes through a temporary file and atomic rename. `server/index.mjs` owns admission, workers, artifact routes, and baseline acceptance. UI components live in `src/`.
 
 ## How a result is calculated
 
-Pixelmatch uses a fixed **0.1 perceptual color sensitivity** and ignores detected antialiasing edges. This sensitivity is different from the user’s **allowed-change percentage**:
+Pixelmatch uses a fixed **0.1 perceptual color sensitivity** and ignores detected antialiasing edges. Users control the **allowed-change percentage** separately.
 
 ```text
 changed percentage = changed pixels / total pixels × 100
 pass = changed percentage <= allowed-change percentage
 ```
 
-The decision uses the unrounded percentage. The UI displays three decimal places. Pink identifies changed pixels in the diff image; yellow identifies ignored antialiasing edges. Viewport captures use device scale 1, so the denominator equals viewport width × height.
+The decision uses the unrounded percentage. The UI displays three decimal places. Pink identifies changed pixels in the diff image. Yellow marks ignored antialiasing edges. Viewport captures use device scale 1, so the denominator equals viewport width × height. The chart counts pink pixels in up to 48 vertical slices of the image. Each changed pixel belongs to one slice. Older runs without this distribution remain readable.
 
-For repeatability, Prism fixes locale (`en-US`), time zone (`UTC`), light color scheme, device scale, and reduced-motion preference. It waits for page DOM readiness, fonts, and images, disables CSS animations/transitions, hides the text caret, and waits an additional 500 ms before capture. It captures the viewport, not the full document.
+For repeatability, Prism fixes locale (`en-US`), time zone (`UTC`), light color scheme, device scale, and reduced-motion preference. It waits for page DOM readiness, fonts, and images, disables CSS animations/transitions, hides the text caret, and waits an additional 500 ms before capture. It captures only the selected viewport.
 
 ## Verify it
 
@@ -121,30 +130,32 @@ npm run test:browser
 npm run check
 ```
 
-The tests use actual Chromium; they do not mock a screenshot result.
+The tests capture real pages in Chromium. One test deliberately fails a baseline-save request to check that the error remains visible after a history refresh.
 
 | Check | Evidence |
 | --- | --- |
 | PNG comparison | Zero changes, known full-image change, tolerance boundaries, dimension mismatch, and invalid PNG/size limits |
 | API integration | Real baseline/candidate capture, downloadable diff, zero-diff rerun against an accepted snapshot, persisted history after restart |
-| Concurrency | 30 simultaneous submissions produce exactly 20 admissions and 10 queue-limit responses; 8 simultaneous acceptance calls create one baseline |
-| Recovery and validation | Interrupted jobs become errors; a real transient rename failure rejects its caller and later queued writes recover in order; invalid protocols, credentials, PNGs, and cross-site writes are rejected |
-| Browser story | Run demo, inspect all four views, accept baseline, rerun to zero changes, upload matching PNGs, browse history, preserve an action error across a successful background poll, and check a 390 px viewport without horizontal overflow or page errors |
+| Concurrency | 30 simultaneous submissions produce exactly 20 admissions and 10 queue-limit responses. Eight simultaneous acceptance calls create one baseline. |
+| Recovery and validation | Interrupted jobs become errors. A transient rename failure rejects its caller and later queued writes recover in order. The API rejects invalid protocols, credentials, PNGs and cross-site writes. |
+| Browser story | Drag the divider, navigate all four views, pan both sides in sync, jump from the chart, preview a threshold, export a diff, accept a baseline, rerun to zero changes, upload matching PNGs and search history |
+| Responsive layout | Check the image and opacity controls at 320, 390, 1280 and 1366 px without document overflow or page errors |
+| Bundled report | Recompute the result and pixel map from the distributed PNGs and verify the chart counts on non-divisible image widths |
 
-The included 1280 × 800 demo measured **22,888 changed pixels out of 1,024,000 (2.235%)** in the local browser walkthrough. Comparing its candidate to the accepted snapshot measured **0 changed pixels**. These are fixture results, not a throughput benchmark or a promise of identical percentages across operating systems. `docs/` contains the actual captured baseline, candidate, difference, desktop workspace, and mobile workspace PNGs.
+The included 1280 × 800 demo measured **322,414 changed pixels out of 1,024,000 (31.486%)** in the local browser walkthrough. Comparing its candidate to the accepted snapshot measured **0 changed pixels**. These measurements describe the fixture. Results can vary across operating systems. `docs/` contains the actual captured baseline, candidate, difference, desktop workspace, and mobile workspace PNGs.
 
-CI repeats tests, build, and the browser story on Node 24 / Ubuntu, then uploads the PNG evidence.
+CI repeats tests, build and the browser story on Node 24 / Ubuntu, then uploads the PNG evidence. Local browser tests write screenshots to `playwright-report/`. The [design notes](docs/DESIGN.md) include commands for rebuilding the sample and documentation assets.
 
 ## Review workspace
 
-The report preserves the original comparison inputs. A saved reference shows its baseline ID; URL runs show both source addresses; uploads are labelled as uploaded PNGs rather than browser captures. The verdict includes the percentage comparison that produced it. A new comparison opens a focused configuration form instead of leaving the previous report underneath it.
+The report preserves the original comparison inputs. Source rows show the baseline ID for saved references, addresses for URL runs and PNG labels for uploads. Hover over the verdict to see the exact measured percentage and threshold. The configuration form opens separately from the report.
 
-The primary action creates a comparison. Acceptance is a separate action: it saves an immutable reference and leaves the original report unchanged. Connection errors and action errors have separate state, so a healthy history refresh cannot dismiss a failed acceptance.
+Accepting a candidate saves an immutable reference and leaves the original report unchanged. Connection errors and action errors have separate state, so a healthy history refresh cannot dismiss a failed acceptance.
 
 | Screen | Evidence |
 | --- | --- |
 | Capture configuration | [URL inputs, PNG mode, viewport and tolerance](docs/capture-settings.png) |
-| Comparison report | [Side-by-side workspace](docs/screenshot.png) |
+| Comparison report | [Swipe workspace](docs/screenshot.png) |
 | Difference map | [Measured changed pixels](docs/difference-view.png) |
 | Baseline library | [Accepted immutable reference](docs/saved-baselines.png) |
 | Run log | [History with status, time and dimensions](docs/run-history.png) |
@@ -152,17 +163,19 @@ The primary action creates a comparison. Acceptance is a separate action: it sav
 
 The logo, palette, type and layout decisions are documented in [Design notes](docs/DESIGN.md). [Change history](CHANGELOG.md) records the redesign and reliability updates.
 
-The review interface uses a warm neutral shell and a dark image canvas. Monospaced measurements, baseline/candidate provenance, and the explicit tolerance rule stay next to the images. The mobile run log reflows into labelled summaries. A running capture uses an indeterminate indicator, with no fabricated completion percentage. All motion respects `prefers-reduced-motion`. To record the existing browser workflow as a short local demonstration, run `PRISM_RECORD_VIDEO=1 npm run test:browser`; it saves `docs/motion-demo.webm`.
+The review interface places the captures on a dotted canvas with their sources and measurements in the inspector. On mobile, the inspector moves below the images and the run log becomes labelled summaries. Running captures use an indeterminate indicator. Interface motion respects `prefers-reduced-motion`.
+
+The original project-settings fixture remains at `/demo/baseline` and `/demo/candidate` for earlier comparisons. The Altura pair lives at `/demo/alpine/baseline` and `/demo/alpine/candidate`.
 
 ## Decisions and tradeoffs
 
 **Local first.** No account, cloud storage, or service credentials are needed. URLs may reach your own development servers, which is useful for comparing branches and preview builds.
 
-**Atomic files over a database.** This keeps setup simple and makes history inspectable. Writes are serialized within one process. Run only one Prism server per data directory; multi-process concurrency and large histories need a database and a shared queue.
+**Atomic files over a database.** This keeps setup simple and makes history inspectable. Writes are serialized within one process. Run only one Prism server per data directory. Multi-process concurrency and large histories need a database and a shared queue.
 
 **Snapshots over recapturing a reference.** Two URLs can both drift. Accepting a candidate freezes the image so future checks measure against an explicit reference. Old reports remain intact.
 
-**A bounded queue over unbounded browser processes.** Admission is reserved before asynchronous persistence, preventing bursts from exceeding the cap. Each capture job opens a browser and closes it when finished or timed out; uploaded PNGs use the same queue without a browser.
+**A bounded queue over unbounded browser processes.** Admission is reserved before asynchronous persistence, preventing bursts from exceeding the cap. Each capture job opens a browser and closes it when finished or timed out. Uploaded PNGs use the same queue without a browser.
 
 **Pixels over semantic assertions.** Pixel diffs can find unexpected visual changes, but they cannot determine whether a change is correct. Human review remains part of acceptance.
 
@@ -174,7 +187,7 @@ Do not expose this server directly to the internet. A hosted version needs authe
 
 Dynamic timestamps, randomness, slow widgets, operating-system fonts, and third-party content can produce differences. Prism’s readiness waits are bounded and do not guarantee that every application has finished loading. Use deterministic fixtures and the same capture environment. Authenticated applications require an accessible test route or separately generated PNGs.
 
-URL viewports are limited to 320–1920 px wide and 240–1200 px high. PNG uploads are limited to 5 MB each and 3 million decoded pixels; both images must have identical dimensions. A saved PNG baseline can be used for URL capture only when its dimensions fit the URL viewport limits. Requests are limited to 14 MB. Data is retained until you remove it; no automatic retention or disk quota is implemented.
+URL viewports are limited to 320–1920 px wide and 240–1200 px high. PNG uploads are limited to 5 MB each and 3 million decoded pixels. Both images must have identical dimensions. A saved PNG baseline can be used for URL capture only when its dimensions fit the URL viewport limits. Requests are limited to 14 MB. Data stays on disk until you remove it. There is no automatic retention or disk quota.
 
 History and screenshots live in `.prism/` and are excluded from Git. Stop the server before backing up or deleting this directory. Set `PRISM_DATA_DIR` to choose another directory, or `PORT` to change the backend port when serving the built app. The development frontend proxy uses port 4174.
 

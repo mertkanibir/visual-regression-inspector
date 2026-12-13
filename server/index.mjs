@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { createStore } from './store.mjs';
 import { comparePngs, readPng } from './compare.mjs';
 import { capturePair } from './capture.mjs';
+import { alpinePage } from './alpine.mjs';
 import { demoPage } from './demo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -252,6 +253,12 @@ export async function createApplication({
     });
   });
   app.use('/fonts', express.static(path.join(ROOT, 'public', 'fonts')));
+  app.use('/fixtures', express.static(path.join(ROOT, 'public', 'fixtures')));
+  app.get('/demo/alpine/:variant', (req, res) => {
+    if (!['baseline', 'candidate'].includes(req.params.variant))
+      return res.status(404).send('Demo not found');
+    res.type('html').send(alpinePage(req.params.variant));
+  });
   app.get('/demo/:variant', (req, res) => {
     if (!['baseline', 'candidate'].includes(req.params.variant))
       return res.status(404).send('Demo not found');

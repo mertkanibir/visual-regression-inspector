@@ -22,6 +22,7 @@ export interface Job {
   error?: string;
   acceptedBaselineId?: string;
   result?: {
+    columns?: number[];
     changedPixels: number;
     totalPixels: number;
     changedPercent: number;

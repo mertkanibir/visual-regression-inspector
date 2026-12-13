@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="3" fill="#252823"/>
-  <path d="M12 30V12h18M34 52h18V34" stroke="#F5F4EE" stroke-width="3"/>
-  <path d="M22 22h20v20H22z" stroke="#F5F4EE" stroke-width="3"/>
-  <path d="M32 22h10v10H32z" fill="#D86640"/>
-  <path d="M8 44h8M12 40v8M44 12h8M48 8v8" stroke="#D86640" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 36" fill="none">
+  <title>Prism</title>
+  <path d="M17.65 2a2.7 2.7 0 0 1 4.7 0l16.2 28a2.7 2.7 0 0 1-2.34 4.05H3.79A2.7 2.7 0 0 1 1.45 30z" fill="#643BFF"/>
+  <path d="M20 .63 20 22 2.22 33.55A2.7 2.7 0 0 1 1.45 30l16.2-28A2.7 2.7 0 0 1 20 .63" fill="#8D70FF"/>
+  <path d="M20 .63a2.7 2.7 0 0 1 2.35 1.37l16.2 28a2.7 2.7 0 0 1-.77 3.55L20 22z" fill="#4A24D9"/>
+  <path d="M20 12.2 29.1 28 20 22l-9.1 6z" fill="white"/>
+  <path d="m20 22 9.1 6H10.9z" fill="#BDAFFF"/>
 </svg>

@@ -1,5 +1,13 @@
 # Change history
 
+## 2026-12-13
+
+- Opened the workspace on a measured Altura demo with a draggable image divider, locally bundled landscape artwork and a faceted violet Prism mark.
+- Added a chart of changed pixels across the capture, a reversible tolerance preview, an expanded canvas and synchronized panning at fixed zoom.
+- Added thumbnail history with search and outcome filters, settings reuse, source PNG links and drop targets for uploads.
+- Preserved existing runs, baselines, capture routes and the original project-settings fixture. A bundled report never adds a job to local history.
+- Extended the browser story and comparison tests and regenerated the screenshots and motion walkthrough.
+
 ## 2026-11-15
 
 - Rebuilt the review interface with a neutral shell, dark image canvas, restrained rust accents, more legible measurements and an original registration-frame logo/favicon.

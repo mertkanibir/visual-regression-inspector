@@ -1,26 +1,25 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   ChevronDown,
   Globe2,
   ImagePlus,
+  UploadCloud,
   Monitor,
   Smartphone,
   FlaskConical,
   X,
 } from "lucide-react";
+import { sampleInput } from "./sample";
 import { api, type Baseline, type Job } from "./types";
 
 interface Props {
   baselines: Baseline[];
-  initialBaseline: string;
+  initialBaseline?: Baseline;
+  original?: Job;
   onCreated: (job: Job) => void;
   onClose: () => void;
 }
-const DEMO_ORIGIN =
-  window.location.port === "5174"
-    ? "http://127.0.0.1:4174"
-    : window.location.origin;
 async function encode(file: File | null) {
   if (!file) throw new Error("Choose both PNG files.");
   if (file.size > 5_000_000) throw new Error("Each PNG must be 5 MB or less.");
@@ -34,22 +33,31 @@ async function encode(file: File | null) {
 export default function RunForm({
   baselines,
   initialBaseline,
+  original,
   onCreated,
   onClose,
 }: Props) {
-  const [mode, setMode] = useState<"url" | "upload">("url");
-  const [name, setName] = useState("Project settings · desktop");
-  const [baselineUrl, setBaselineUrl] = useState(
-    `${DEMO_ORIGIN}/demo/baseline`,
+  const [mode, setMode] = useState<"url" | "upload">(original?.mode ?? "url");
+  const [name, setName] = useState(
+    original?.name ?? initialBaseline?.name.replace(/ · accepted$/, "") ?? "",
   );
+  const [baselineUrl, setBaselineUrl] = useState(original?.baselineUrl ?? "");
   const [candidateUrl, setCandidateUrl] = useState(
-    `${DEMO_ORIGIN}/demo/candidate`,
+    original?.candidateUrl ??
+      (initialBaseline?.sourceUrl.startsWith("http") ? initialBaseline.sourceUrl : ""),
   );
-  const [baselineId, setBaselineId] = useState(initialBaseline);
-  const [preset, setPreset] = useState("desktop");
-  const [width, setWidth] = useState(1280);
-  const [height, setHeight] = useState(800);
-  const [allowedPercent, setAllowedPercent] = useState(0.5);
+  const [baselineId, setBaselineId] = useState(initialBaseline?.id ?? original?.baselineId ?? "");
+  const size = original?.viewport ?? sampleInput.viewport;
+  const [preset, setPreset] = useState(
+    size.width === 1280 && size.height === 800
+      ? "desktop"
+      : size.width === 390 && size.height === 844
+        ? "mobile"
+        : "custom",
+  );
+  const [width, setWidth] = useState(size.width);
+  const [height, setHeight] = useState(size.height);
+  const [allowedPercent, setAllowedPercent] = useState(original?.allowedPercent ?? 0.5);
   const [baselineFile, setBaselineFile] = useState<File | null>(null);
   const [candidateFile, setCandidateFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -57,13 +65,20 @@ export default function RunForm({
   const saved = baselines.find((item) => item.id === baselineId);
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setError("");
     setPending(true);
     try {
+      const title =
+        name.trim() ||
+        (mode === "url"
+          ? new URL(candidateUrl).hostname
+          : candidateFile?.name?.replace(/\.png$/i, "")) ||
+        "Untitled comparison";
       const body =
         mode === "url"
           ? {
-              name,
+              name: title.slice(0, 80),
               mode,
               ...(baselineId ? { baselineId } : { baselineUrl }),
               candidateUrl,
@@ -71,7 +86,7 @@ export default function RunForm({
               allowedPercent,
             }
           : {
-              name,
+              name: title.slice(0, 80),
               mode,
               baselinePng: await encode(baselineFile),
               candidatePng: await encode(candidateFile),
@@ -79,9 +94,7 @@ export default function RunForm({
             };
       onCreated(await api<Job>("/api/jobs", body));
     } catch (issue) {
-      setError(
-        issue instanceof Error ? issue.message : "Could not start comparison.",
-      );
+      setError(issue instanceof Error ? issue.message : "Could not start comparison.");
     } finally {
       setPending(false);
     }
@@ -100,22 +113,21 @@ export default function RunForm({
   function demo() {
     setMode("url");
     setBaselineId("");
-    setName("Project settings · desktop");
-    setBaselineUrl(`${DEMO_ORIGIN}/demo/baseline`);
-    setCandidateUrl(`${DEMO_ORIGIN}/demo/candidate`);
+    setName(sampleInput.name);
+    setBaselineUrl(sampleInput.baselineUrl);
+    setCandidateUrl(sampleInput.candidateUrl);
+    setAllowedPercent(sampleInput.allowedPercent);
+    setError("");
     choosePreset("desktop");
   }
   return (
     <section className="run-panel" aria-labelledby="run-heading">
       <div className="panel-title">
         <div>
-          <h2 id="run-heading">Capture settings</h2>
+          <h1 id="run-heading">{original ? "Comparison settings" : "New comparison"}</h1>
+          <p>Compare two web pages or a pair of PNGs on this machine.</p>
         </div>
-        <button
-          className="icon-button"
-          onClick={onClose}
-          aria-label="Close new comparison"
-        >
+        <button className="icon-button" onClick={onClose} aria-label="Close new comparison">
           <X size={19} />
         </button>
       </div>
@@ -127,8 +139,7 @@ export default function RunForm({
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
-              required
-              placeholder="Checkout · desktop"
+              placeholder="Optional, e.g. Checkout · desktop"
             />
           </label>
 
@@ -167,7 +178,7 @@ export default function RunForm({
                     <option value="">Capture a URL</option>
                     {baselines.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name}
+                        {item.name} · {item.id.slice(0, 8)}
                       </option>
                     ))}
                   </select>
@@ -178,7 +189,7 @@ export default function RunForm({
             <div className="source-fields">
               <label className="field">
                 <span>
-                  <i className="source-dot baseline-dot" />
+                  <b className="source-key">A</b>
                   Baseline {saved ? "snapshot" : "URL"}
                 </span>
                 <input
@@ -193,7 +204,7 @@ export default function RunForm({
               <ArrowRight className="source-arrow" size={19} />
               <label className="field">
                 <span>
-                  <i className="source-dot candidate-dot" />
+                  <b className="source-key candidate">B</b>
                   Candidate URL
                 </span>
                 <input
@@ -208,34 +219,8 @@ export default function RunForm({
           </>
         ) : (
           <div className="upload-fields">
-            <label className="upload-zone">
-              <strong>Baseline PNG</strong>
-              <span>
-                {baselineFile?.name || "Select an image · up to 5 MB"}
-              </span>
-              <input
-                type="file"
-                accept="image/png,.png"
-                required
-                onChange={(event) =>
-                  setBaselineFile(event.target.files?.[0] || null)
-                }
-              />
-            </label>
-            <label className="upload-zone">
-              <strong>Candidate PNG</strong>
-              <span>
-                {candidateFile?.name || "Select an image · up to 5 MB"}
-              </span>
-              <input
-                type="file"
-                accept="image/png,.png"
-                required
-                onChange={(event) =>
-                  setCandidateFile(event.target.files?.[0] || null)
-                }
-              />
-            </label>
+            <UploadZone name="Baseline PNG" file={baselineFile} onSelect={setBaselineFile} />
+            <UploadZone name="Candidate PNG" file={candidateFile} onSelect={setCandidateFile} />
           </div>
         )}
         <div className="options-row">
@@ -260,17 +245,11 @@ export default function RunForm({
                     </>
                   )}
                 </select>
-                {preset === "mobile" ? (
-                  <Smartphone size={16} />
-                ) : (
-                  <Monitor size={16} />
-                )}
+                {preset === "mobile" ? <Smartphone size={16} /> : <Monitor size={16} />}
               </div>
             </label>
           ) : (
-            <p className="upload-limit">
-              Matching dimensions · up to 3 million pixels
-            </p>
+            <p className="upload-limit">Matching dimensions · up to 3 million pixels</p>
           )}
           {mode === "url" && preset === "custom" && !saved ? (
             <div className="custom-size">
@@ -305,21 +284,15 @@ export default function RunForm({
                 type="number"
                 min={0}
                 max={100}
-                step="0.01"
+                step="any"
                 value={allowedPercent}
-                onChange={(event) =>
-                  setAllowedPercent(Number(event.target.value))
-                }
+                onChange={(event) => setAllowedPercent(Number(event.target.value))}
                 required
               />
               <span>%</span>
             </div>
           </label>
-          <button
-            className="primary-button run-button"
-            disabled={pending}
-            type="submit"
-          >
+          <button className="primary-button run-button" disabled={pending} type="submit">
             {pending ? "Starting…" : "Run comparison"}
             <ArrowRight size={16} />
           </button>
@@ -330,13 +303,60 @@ export default function RunForm({
           </p>
         ) : null}
         <p className="form-hint">
-          {saved
+          {saved && mode === "url"
             ? "A saved baseline stays fixed. The candidate is captured at the same dimensions."
             : mode === "url"
-              ? "Chromium · viewport capture · animations disabled"
+              ? "Chromium captures the viewport with animations disabled. Only compare trusted URLs."
               : "PNG comparison · matching dimensions · up to 5 MB per file"}
         </p>
       </form>
     </section>
+  );
+}
+
+function UploadZone({
+  name,
+  file,
+  onSelect,
+}: {
+  name: string;
+  file: File | null;
+  onSelect: (file: File | null) => void;
+}) {
+  const [preview, setPreview] = useState("");
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!file || file.size > 5_000_000 || file.type !== "image/png") {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return (
+    <label
+      className={`upload-zone ${dragging ? "dragging" : ""}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        if (event.dataTransfer.files.length) onSelect(event.dataTransfer.files[0]);
+      }}
+    >
+      {preview ? <img src={preview} alt="" /> : <UploadCloud size={28} />}
+      <strong>{name}</strong>
+      <span>{file?.name ?? "Drop or choose a PNG · up to 5 MB"}</span>
+      <input
+        type="file"
+        aria-label={name}
+        accept="image/png,.png"
+        onChange={(event) => onSelect(event.target.files?.[0] ?? null)}
+      />
+    </label>
   );
 }
