@@ -4,7 +4,7 @@
 <p align="center">Compare two pages or PNGs, locate the pixels that changed and decide whether to accept a new baseline.</p>
 
 <p align="center">
-  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp; <a href="docs/motion-demo.webm">Walkthrough</a> &nbsp; · &nbsp; <a href="#how-a-result-is-calculated">How Prism measures change</a> &nbsp; · &nbsp; <a href="#review-workspace">Review tools</a>
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp; <a href="docs/demo-15s.mp4">15-second demo</a> &nbsp; · &nbsp; <a href="docs/motion-demo.webm">Walkthrough</a> &nbsp; · &nbsp; <a href="#how-a-result-is-calculated">How Prism measures change</a> &nbsp; · &nbsp; <a href="#review-workspace">Review tools</a>
 </p>
 
 <p align="center">
