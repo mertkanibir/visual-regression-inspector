@@ -4,8 +4,14 @@
 <p align="center">Compare two pages or PNGs, locate the pixels that changed and decide whether to accept a new baseline.</p>
 
 <p align="center">
-  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp; <a href="docs/motion-demo.webm">Walkthrough</a> &nbsp; · &nbsp; <a href="#how-a-result-is-calculated">How Prism measures change</a> &nbsp; · &nbsp; <a href="#review-workspace">Review tools</a>
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp; <a href="#15-second-demo">15-second demo</a> &nbsp; · &nbsp; <a href="docs/motion-demo.webm">Walkthrough</a> &nbsp; · &nbsp; <a href="#how-a-result-is-calculated">How Prism measures change</a> &nbsp; · &nbsp; <a href="#review-workspace">Review tools</a>
 </p>
+
+## 15-second demo
+
+Slide between the original page and the candidate, then isolate changed pixels in the difference view.
+
+https://github.com/user-attachments/assets/c014abdd-5f4a-4a9b-a819-f924408abbc0
 
 <p align="center">
   <a href="docs/preview.png"><img src="docs/preview.png" width="960" alt="Altura homepage before and after a color change in the desktop swipe viewer, with the measured pixel difference on mobile" /></a>
